@@ -17,12 +17,12 @@
             background: white; border-radius: 8px; padding: 20px; 
             box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--dorado); 
             margin-bottom: 20px; 
-            cursor: pointer; /* Cambia el mouse a "manita" */
-            transition: transform 0.2s, box-shadow 0.2s; /* Animación suave */
+            cursor: pointer; 
+            transition: transform 0.2s, box-shadow 0.2s; 
         }
         .card-stat:hover {
-            transform: translateY(-5px); /* Se levanta un poquito al pasar el mouse */
-            box-shadow: 0 6px 12px rgba(0,0,0,0.15); /* Sombra más grande */
+            transform: translateY(-5px); 
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15); 
         }
         .card-stat h6 { color: #6c757d; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
         .card-stat h2 { color: var(--guinda); font-size: 2.5rem; font-weight: 700; margin-bottom: 0; }
@@ -47,7 +47,7 @@
 
 <div class="container-fluid mt-4 px-4">
     
-    <!-- Tarjetas de Estadísticas dinámicas (Ahora son botones) -->
+    <!-- Tarjetas de Estadísticas (Con números fijos de municipios pero interactivas) -->
     <div class="row">
         <div class="col-md-4">
             <div class="card-stat" id="btnFilterTotal" title="Mostrar todos los registros">
@@ -59,14 +59,14 @@
         <div class="col-md-4">
             <div class="card-stat" id="btnFilterMagicos" title="Filtrar por Pueblos Mágicos">
                 <h6>Pueblos Mágicos</h6>
-                <h2 id="magicosCount" style="color: #8E24AA;">0</h2>
+                <h2 style="color: #8E24AA;">12</h2>
                 <p>Municipios con denominación</p>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card-stat" id="btnFilterEncanto" title="Filtrar por Pueblos con Encanto">
                 <h6>Pueblos con Encanto</h6>
-                <h2 id="encantoCount" style="color: #00897B;">0</h2>
+                <h2 style="color: #00897B;">25</h2>
                 <p>Municipios con denominación</p>
             </div>
         </div>
@@ -162,21 +162,16 @@
             "responsive": true
         });
 
-        // Función para cargar datos y actualizar tarjetas
+        // Función para cargar datos 
         function cargarDatos() {
             fetch('/api/participantes')
                 .then(response => response.json())
                 .then(data => {
                     table.clear();
                     
-                    let total = data.length;
-                    let magicos = 0;
-                    let encanto = 0;
+                    let total = data.length; // Solo calculamos el total dinámico
 
                     data.forEach(p => {
-                        if(p.programa === 'Pueblos Mágicos') magicos++;
-                        if(p.programa === 'Pueblos con Encanto') encanto++;
-
                         let btnEliminar = `<button class="btn btn-sm btn-quitar" data-id="${p._id}">Quitar</button>`;
                         let formatoBadge = p.programa === 'Pueblos Mágicos' ? '<span class="badge-magicos">Pueblos Mágicos</span>' : '<span class="badge-encanto">Pueblos con Encanto</span>';
                         let formatoCorreo = p.correo ? `<a href="mailto:${p.correo}" class="email-link">${p.correo}</a>` : '';
@@ -195,16 +190,14 @@
                     
                     table.draw();
 
-                    // Actualizar los números de las tarjetas
+                    // Actualizamos solo la tarjeta de total de participantes
                     $('#totalCount').text(total);
-                    $('#magicosCount').text(magicos);
-                    $('#encantoCount').text(encanto);
                 });
         }
 
         cargarDatos();
 
-        // --- NUEVA FUNCIÓN: Filtrar al hacer clic en las tarjetas ---
+        // --- FUNCIÓN: Filtrar al hacer clic en las tarjetas ---
         
         // 1. Mostrar Todos
         $('#btnFilterTotal').on('click', function() {
@@ -214,7 +207,7 @@
         
         // 2. Filtrar por Pueblos Mágicos
         $('#btnFilterMagicos').on('click', function() {
-            table.column(6).search('Pueblos Mágicos').draw(); // La columna 6 es la de "Programa"
+            table.column(6).search('Pueblos Mágicos').draw();
             $('#textoFiltro').text('(Filtrando: Pueblos Mágicos)');
         });
         
@@ -223,7 +216,6 @@
             table.column(6).search('Pueblos con Encanto').draw();
             $('#textoFiltro').text('(Filtrando: Pueblos con Encanto)');
         });
-
 
         // Acción: Agregar nuevo participante
         $('#formAgregar').on('submit', function(e) {
