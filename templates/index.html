@@ -49,8 +49,7 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody id="tablaBody">
-                    </tbody>
+                <tbody id="tablaBody"></tbody>
             </table>
         </div>
     </div>
@@ -103,7 +102,6 @@
 <script>
     var table;
     $(document).ready(function() {
-        // Inicializar DataTable vacío
         table = $('#directorioTable').DataTable({
             "language": { "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-MX.json" },
             "pageLength": 10,
@@ -111,7 +109,6 @@
             "responsive": true
         });
 
-        // 1. Cargar datos desde Flask (MongoDB)
         function cargarDatos() {
             fetch('/api/participantes')
                 .then(response => response.json())
@@ -121,16 +118,14 @@
                         let btnEliminar = `<button class="btn btn-sm btn-danger btn-quitar" data-id="${p._id}">Quitar</button>`;
                         let formatoBadge = p.programa === 'Pueblos Mágicos' ? '<span class="badge-magicos">Pueblos Mágicos</span>' : '<span class="badge-encanto">Pueblos con Encanto</span>';
                         let formatoCorreo = p.correo ? `<a href="mailto:${p.correo}" class="email-link">${p.correo}</a>` : '';
-                        
                         table.row.add([ `<strong>${p.nombre}</strong>`, p.municipio, p.direccion, p.edad, formatoCorreo, p.telefono, formatoBadge, btnEliminar ]);
                     });
                     table.draw();
                 });
         }
 
-        cargarDatos(); // Ejecutar al iniciar la página
+        cargarDatos();
 
-        // 2. Guardar un nuevo registro
         $('#formAgregar').on('submit', function(e) {
             e.preventDefault();
             let nuevoParticipante = {
@@ -152,19 +147,16 @@
             .then(data => {
                 $('#modalAgregar').modal('hide');
                 $('#formAgregar')[0].reset();
-                cargarDatos(); // Recargar la tabla con el nuevo dato desde Mongo
+                cargarDatos();
             });
         });
 
-        // 3. Eliminar registro
         $('#directorioTable tbody').on('click', '.btn-quitar', function () {
             let id = $(this).data('id');
             if(confirm('¿Estás seguro de quitar a esta persona?')) {
                 fetch('/api/participantes/' + id, { method: 'DELETE' })
                 .then(res => res.json())
-                .then(data => {
-                    cargarDatos(); // Recargar la tabla sin el borrado
-                });
+                .then(data => { cargarDatos(); });
             }
         });
     });
