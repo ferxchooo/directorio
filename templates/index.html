@@ -12,18 +12,20 @@
         .navbar-custom { background-color: var(--guinda); color: white; padding: 15px 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .navbar-custom h2 { margin: 0; font-size: 1.5rem; font-weight: 600; }
         
-        /* Tarjetas de Estadísticas */
-        .card-stat { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--dorado); }
+        /* Estilo para las Tarjetas de Estadísticas */
+        .card-stat { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--dorado); margin-bottom: 20px; }
         .card-stat h6 { color: #6c757d; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
-        .card-stat h2 { color: var(--guinda); font-size: 2rem; font-weight: 700; margin-bottom: 0; }
+        .card-stat h2 { color: var(--guinda); font-size: 2.5rem; font-weight: 700; margin-bottom: 0; }
         .card-stat p { color: #6c757d; font-size: 0.8rem; margin: 0; }
 
-        .table-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-top: 20px; }
+        .table-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         .badge-magicos { background-color: #8E24AA; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; display: inline-block; text-align: center; min-width: 140px; }
         .badge-encanto { background-color: #00897B; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; display: inline-block; text-align: center; min-width: 140px; }
         thead { background-color: var(--guinda) !important; color: white !important; }
         .email-link { color: #0056b3; text-decoration: none; }
         .email-link:hover { text-decoration: underline; }
+        .btn-quitar { background-color: #dc3545; color: white; border: none; }
+        .btn-quitar:hover { background-color: #c82333; color: white; }
     </style>
 </head>
 <body>
@@ -34,8 +36,9 @@
 </div>
 
 <div class="container-fluid mt-4 px-4">
+    
     <!-- Tarjetas de Estadísticas dinámicas -->
-    <div class="row mb-4">
+    <div class="row">
         <div class="col-md-4">
             <div class="card-stat">
                 <h6>Total de Participantes</h6>
@@ -60,9 +63,12 @@
     </div>
 
     <!-- Tabla y Botón de Agregar -->
-    <div class="table-container">
+    <div class="table-container mt-2">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 style="color: var(--guinda); margin: 0;">Registros Consolidados</h4>
+            <div>
+                <h4 style="color: var(--guinda); margin: 0;">Registros Consolidados</h4>
+                <small class="text-muted">(Mostrando Todos)</small>
+            </div>
             <button class="btn" style="background-color: var(--guinda); color: white;" data-bs-toggle="modal" data-bs-target="#modalAgregar">
                 + Agregar Persona
             </button>
@@ -83,7 +89,7 @@
                     </tr>
                 </thead>
                 <tbody id="tablaBody">
-                    <!-- Dinámico desde MongoDB -->
+                    <!-- Los datos se inyectarán aquí dinámicamente -->
                 </tbody>
             </table>
         </div>
@@ -138,6 +144,7 @@
 <script>
     var table;
     $(document).ready(function() {
+        // Inicializar DataTables
         table = $('#directorioTable').DataTable({
             "language": { "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-MX.json" },
             "pageLength": 10,
@@ -145,28 +152,42 @@
             "responsive": true
         });
 
+        // Función para cargar datos y actualizar tarjetas
         function cargarDatos() {
             fetch('/api/participantes')
                 .then(response => response.json())
                 .then(data => {
                     table.clear();
+                    
                     let total = data.length;
                     let magicos = 0;
                     let encanto = 0;
 
                     data.forEach(p => {
+                        // Contadores para las tarjetas
                         if(p.programa === 'Pueblos Mágicos') magicos++;
                         if(p.programa === 'Pueblos con Encanto') encanto++;
 
-                        let btnEliminar = `<button class="btn btn-sm btn-danger btn-quitar" data-id="${p._id}">Quitar</button>`;
+                        // Botones y Badges
+                        let btnEliminar = `<button class="btn btn-sm btn-quitar" data-id="${p._id}">Quitar</button>`;
                         let formatoBadge = p.programa === 'Pueblos Mágicos' ? '<span class="badge-magicos">Pueblos Mágicos</span>' : '<span class="badge-encanto">Pueblos con Encanto</span>';
                         let formatoCorreo = p.correo ? `<a href="mailto:${p.correo}" class="email-link">${p.correo}</a>` : '';
                         
-                        table.row.add([ `<strong>${p.nombre}</strong>`, p.municipio, p.direccion, p.edad, formatoCorreo, p.telefono, formatoBadge, btnEliminar ]);
+                        table.row.add([ 
+                            `<strong>${p.nombre}</strong>`, 
+                            p.municipio, 
+                            p.direccion, 
+                            p.edad, 
+                            formatoCorreo, 
+                            p.telefono, 
+                            formatoBadge, 
+                            btnEliminar 
+                        ]);
                     });
                     
                     table.draw();
 
+                    // Actualizar los números grandes de las tarjetas
                     $('#totalCount').text(total);
                     $('#magicosCount').text(magicos);
                     $('#encantoCount').text(encanto);
@@ -175,6 +196,7 @@
 
         cargarDatos();
 
+        // Acción: Agregar nuevo participante
         $('#formAgregar').on('submit', function(e) {
             e.preventDefault();
             let nuevoParticipante = {
@@ -196,17 +218,18 @@
             .then(data => {
                 $('#modalAgregar').modal('hide');
                 $('#formAgregar')[0].reset();
-                cargarDatos();
+                cargarDatos(); // Recarga la tabla y los contadores
             });
         });
 
+        // Acción: Quitar participante
         $('#directorioTable tbody').on('click', '.btn-quitar', function () {
             let id = $(this).data('id');
             if(confirm('¿Estás seguro de quitar a esta persona del directorio?')) {
                 fetch('/api/participantes/' + id, { method: 'DELETE' })
                 .then(res => res.json())
                 .then(data => {
-                    cargarDatos();
+                    cargarDatos(); // Recarga la tabla y los contadores
                 });
             }
         });
