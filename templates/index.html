@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -12,13 +11,19 @@
         body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         .navbar-custom { background-color: var(--guinda); color: white; padding: 15px 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .navbar-custom h2 { margin: 0; font-size: 1.5rem; font-weight: 600; }
+        
+        /* Tarjetas de Estadísticas */
+        .card-stat { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--dorado); }
+        .card-stat h6 { color: #6c757d; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
+        .card-stat h2 { color: var(--guinda); font-size: 2rem; font-weight: 700; margin-bottom: 0; }
+        .card-stat p { color: #6c757d; font-size: 0.8rem; margin: 0; }
+
         .table-container { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-top: 20px; }
-        .badge-magicos { background-color: #8E24AA; color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; display: inline-block; text-align: center; min-width: 130px; }
-        .badge-encanto { background-color: #00897B; color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; display: inline-block; text-align: center; min-width: 130px; }
+        .badge-magicos { background-color: #8E24AA; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; display: inline-block; text-align: center; min-width: 140px; }
+        .badge-encanto { background-color: #00897B; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; display: inline-block; text-align: center; min-width: 140px; }
         thead { background-color: var(--guinda) !important; color: white !important; }
         .email-link { color: #0056b3; text-decoration: none; }
         .email-link:hover { text-decoration: underline; }
-        #cargaError { display: none; }
     </style>
 </head>
 <body>
@@ -29,9 +34,32 @@
 </div>
 
 <div class="container-fluid mt-4 px-4">
+    <!-- Tarjetas de Estadísticas dinámicas -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card-stat">
+                <h6>Total de Participantes</h6>
+                <h2 id="totalCount">0</h2>
+                <p>Registros en el sistema</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-stat">
+                <h6>Pueblos Mágicos</h6>
+                <h2 id="magicosCount" style="color: #8E24AA;">0</h2>
+                <p>Municipios con denominación</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-stat">
+                <h6>Pueblos con Encanto</h6>
+                <h2 id="encantoCount" style="color: #00897B;">0</h2>
+                <p>Municipios con denominación</p>
+            </div>
+        </div>
+    </div>
 
-    <div id="cargaError" class="alert alert-danger" role="alert"></div>
-
+    <!-- Tabla y Botón de Agregar -->
     <div class="table-container">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4 style="color: var(--guinda); margin: 0;">Registros Consolidados</h4>
@@ -39,7 +67,7 @@
                 + Agregar Persona
             </button>
         </div>
-
+        
         <div class="table-responsive">
             <table id="directorioTable" class="table table-striped table-hover align-middle" style="width: 100%;">
                 <thead style="background-color: #691C32; color: white;">
@@ -54,12 +82,15 @@
                         <th>Acciones</th>
                     </tr>
                 </thead>
-                <tbody id="tablaBody"></tbody>
+                <tbody id="tablaBody">
+                    <!-- Dinámico desde MongoDB -->
+                </tbody>
             </table>
         </div>
     </div>
 </div>
 
+<!-- Modal para Agregar Persona -->
 <div class="modal fade" id="modalAgregar" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -114,31 +145,31 @@
             "responsive": true
         });
 
-        function mostrarError(msg) {
-            $('#cargaError').text(msg).show();
-        }
-
         function cargarDatos() {
-            $('#cargaError').hide();
             fetch('/api/participantes')
-                .then(response => {
-                    if (!response.ok) throw new Error('El servidor respondió con error ' + response.status);
-                    return response.json();
-                })
+                .then(response => response.json())
                 .then(data => {
-                    console.log('Datos recibidos de /api/participantes:', data);
                     table.clear();
+                    let total = data.length;
+                    let magicos = 0;
+                    let encanto = 0;
+
                     data.forEach(p => {
+                        if(p.programa === 'Pueblos Mágicos') magicos++;
+                        if(p.programa === 'Pueblos con Encanto') encanto++;
+
                         let btnEliminar = `<button class="btn btn-sm btn-danger btn-quitar" data-id="${p._id}">Quitar</button>`;
                         let formatoBadge = p.programa === 'Pueblos Mágicos' ? '<span class="badge-magicos">Pueblos Mágicos</span>' : '<span class="badge-encanto">Pueblos con Encanto</span>';
                         let formatoCorreo = p.correo ? `<a href="mailto:${p.correo}" class="email-link">${p.correo}</a>` : '';
-                        table.row.add([ `<strong>${p.nombre || ''}</strong>`, p.municipio || '', p.direccion || '', p.edad || '', formatoCorreo, p.telefono || '', formatoBadge, btnEliminar ]);
+                        
+                        table.row.add([ `<strong>${p.nombre}</strong>`, p.municipio, p.direccion, p.edad, formatoCorreo, p.telefono, formatoBadge, btnEliminar ]);
                     });
+                    
                     table.draw();
-                })
-                .catch(err => {
-                    console.error('Error cargando participantes:', err);
-                    mostrarError('No se pudieron cargar los registros: ' + err.message + '. Revisa la consola (F12) y los logs de Render.');
+
+                    $('#totalCount').text(total);
+                    $('#magicosCount').text(magicos);
+                    $('#encantoCount').text(encanto);
                 });
         }
 
@@ -161,33 +192,21 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(nuevoParticipante)
             })
-            .then(res => {
-                if (!res.ok) throw new Error('Error ' + res.status + ' al guardar');
-                return res.json();
-            })
+            .then(res => res.json())
             .then(data => {
                 $('#modalAgregar').modal('hide');
                 $('#formAgregar')[0].reset();
                 cargarDatos();
-            })
-            .catch(err => {
-                console.error('Error agregando participante:', err);
-                alert('No se pudo agregar al participante: ' + err.message);
             });
         });
 
         $('#directorioTable tbody').on('click', '.btn-quitar', function () {
             let id = $(this).data('id');
-            if(confirm('¿Estás seguro de quitar a esta persona?')) {
+            if(confirm('¿Estás seguro de quitar a esta persona del directorio?')) {
                 fetch('/api/participantes/' + id, { method: 'DELETE' })
-                .then(res => {
-                    if (!res.ok) throw new Error('Error ' + res.status + ' al eliminar');
-                    return res.json();
-                })
-                .then(data => { cargarDatos(); })
-                .catch(err => {
-                    console.error('Error eliminando participante:', err);
-                    alert('No se pudo eliminar: ' + err.message);
+                .then(res => res.json())
+                .then(data => {
+                    cargarDatos();
                 });
             }
         });
