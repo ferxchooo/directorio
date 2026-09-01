@@ -12,8 +12,18 @@
         .navbar-custom { background-color: var(--guinda); color: white; padding: 15px 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .navbar-custom h2 { margin: 0; font-size: 1.5rem; font-weight: 600; }
         
-        /* Estilo para las Tarjetas de Estadísticas */
-        .card-stat { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--dorado); margin-bottom: 20px; }
+        /* Estilo interactivo para las Tarjetas de Estadísticas */
+        .card-stat { 
+            background: white; border-radius: 8px; padding: 20px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid var(--dorado); 
+            margin-bottom: 20px; 
+            cursor: pointer; /* Cambia el mouse a "manita" */
+            transition: transform 0.2s, box-shadow 0.2s; /* Animación suave */
+        }
+        .card-stat:hover {
+            transform: translateY(-5px); /* Se levanta un poquito al pasar el mouse */
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15); /* Sombra más grande */
+        }
         .card-stat h6 { color: #6c757d; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
         .card-stat h2 { color: var(--guinda); font-size: 2.5rem; font-weight: 700; margin-bottom: 0; }
         .card-stat p { color: #6c757d; font-size: 0.8rem; margin: 0; }
@@ -37,24 +47,24 @@
 
 <div class="container-fluid mt-4 px-4">
     
-    <!-- Tarjetas de Estadísticas dinámicas -->
+    <!-- Tarjetas de Estadísticas dinámicas (Ahora son botones) -->
     <div class="row">
         <div class="col-md-4">
-            <div class="card-stat">
+            <div class="card-stat" id="btnFilterTotal" title="Mostrar todos los registros">
                 <h6>Total de Participantes</h6>
                 <h2 id="totalCount">0</h2>
                 <p>Registros en el sistema</p>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card-stat">
+            <div class="card-stat" id="btnFilterMagicos" title="Filtrar por Pueblos Mágicos">
                 <h6>Pueblos Mágicos</h6>
                 <h2 id="magicosCount" style="color: #8E24AA;">0</h2>
                 <p>Municipios con denominación</p>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card-stat">
+            <div class="card-stat" id="btnFilterEncanto" title="Filtrar por Pueblos con Encanto">
                 <h6>Pueblos con Encanto</h6>
                 <h2 id="encantoCount" style="color: #00897B;">0</h2>
                 <p>Municipios con denominación</p>
@@ -67,7 +77,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h4 style="color: var(--guinda); margin: 0;">Registros Consolidados</h4>
-                <small class="text-muted">(Mostrando Todos)</small>
+                <small class="text-muted" id="textoFiltro">(Mostrando Todos)</small>
             </div>
             <button class="btn" style="background-color: var(--guinda); color: white;" data-bs-toggle="modal" data-bs-target="#modalAgregar">
                 + Agregar Persona
@@ -164,11 +174,9 @@
                     let encanto = 0;
 
                     data.forEach(p => {
-                        // Contadores para las tarjetas
                         if(p.programa === 'Pueblos Mágicos') magicos++;
                         if(p.programa === 'Pueblos con Encanto') encanto++;
 
-                        // Botones y Badges
                         let btnEliminar = `<button class="btn btn-sm btn-quitar" data-id="${p._id}">Quitar</button>`;
                         let formatoBadge = p.programa === 'Pueblos Mágicos' ? '<span class="badge-magicos">Pueblos Mágicos</span>' : '<span class="badge-encanto">Pueblos con Encanto</span>';
                         let formatoCorreo = p.correo ? `<a href="mailto:${p.correo}" class="email-link">${p.correo}</a>` : '';
@@ -187,7 +195,7 @@
                     
                     table.draw();
 
-                    // Actualizar los números grandes de las tarjetas
+                    // Actualizar los números de las tarjetas
                     $('#totalCount').text(total);
                     $('#magicosCount').text(magicos);
                     $('#encantoCount').text(encanto);
@@ -195,6 +203,27 @@
         }
 
         cargarDatos();
+
+        // --- NUEVA FUNCIÓN: Filtrar al hacer clic en las tarjetas ---
+        
+        // 1. Mostrar Todos
+        $('#btnFilterTotal').on('click', function() {
+            table.search('').columns().search('').draw();
+            $('#textoFiltro').text('(Mostrando Todos)');
+        });
+        
+        // 2. Filtrar por Pueblos Mágicos
+        $('#btnFilterMagicos').on('click', function() {
+            table.column(6).search('Pueblos Mágicos').draw(); // La columna 6 es la de "Programa"
+            $('#textoFiltro').text('(Filtrando: Pueblos Mágicos)');
+        });
+        
+        // 3. Filtrar por Pueblos con Encanto
+        $('#btnFilterEncanto').on('click', function() {
+            table.column(6).search('Pueblos con Encanto').draw();
+            $('#textoFiltro').text('(Filtrando: Pueblos con Encanto)');
+        });
+
 
         // Acción: Agregar nuevo participante
         $('#formAgregar').on('submit', function(e) {
@@ -218,7 +247,7 @@
             .then(data => {
                 $('#modalAgregar').modal('hide');
                 $('#formAgregar')[0].reset();
-                cargarDatos(); // Recarga la tabla y los contadores
+                cargarDatos(); 
             });
         });
 
@@ -229,7 +258,7 @@
                 fetch('/api/participantes/' + id, { method: 'DELETE' })
                 .then(res => res.json())
                 .then(data => {
-                    cargarDatos(); // Recarga la tabla y los contadores
+                    cargarDatos(); 
                 });
             }
         });
